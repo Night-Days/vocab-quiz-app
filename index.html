@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>英语词汇随机抽题测验 · 80题精选</title>
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">V</div>
+        <div>
+          <h1>英语词汇随机抽题测验</h1>
+          <p class="brand-subtitle">内置 80 题题库（选择题 60 题 + 填空题 20 题）· 支持自定义随机抽题与自动判分</p>
+        </div>
+      </div>
+
+      <nav class="main-nav" aria-label="主导航">
+        <button type="button" class="nav-tab is-active" data-nav="setup">抽题测验</button>
+        <button type="button" class="nav-tab" data-nav="bank">题库总览 <span class="badge" id="nav-bank-count">80</span></button>
+        <button type="button" class="nav-tab" data-nav="mistakes">错题本 <span class="badge badge-warn" id="nav-mistake-count">0</span></button>
+      </nav>
+    </header>
+
+    <main id="app-main" class="app-main">
+      <!-- ==================== 1. 抽题设置页 ==================== -->
+      <section id="view-setup" class="view-panel">
+        <div class="setup-grid">
+          <div class="card setup-card">
+            <div class="card-header">
+              <h2>1. 选择抽题范围</h2>
+              <span class="pill" id="pool-count-pill">已选 80 题</span>
+            </div>
+
+            <div class="scope-presets" role="group" aria-label="快捷范围">
+              <button type="button" class="chip-btn is-active" data-scope="all">全部题库 (80)</button>
+              <button type="button" class="chip-btn" data-scope="choice">仅选择题 (60)</button>
+              <button type="button" class="chip-btn" data-scope="blank">仅填空题 (20)</button>
+              <button type="button" class="chip-btn" data-scope="mistakes" id="scope-mistakes-btn">错题本专项 (0)</button>
+            </div>
+
+            <div id="group-checklist" class="group-checklist"></div>
+          </div>
+
+          <div class="card setup-card">
+            <div class="card-header">
+              <h2>2. 随机抽题数量与模式</h2>
+              <span class="pill pill-accent" id="draw-summary-pill">随机抽取 10 题</span>
+            </div>
+
+            <div class="count-control-box">
+              <label for="question-count-input" class="field-label">
+                抽题数量
+                <span class="field-hint" id="max-pool-hint">（当前范围最多可选 80 题）</span>
+              </label>
+              <div class="count-input-row">
+                <input
+                  id="question-count-input"
+                  type="number"
+                  min="1"
+                  max="80"
+                  value="10"
+                  class="number-input"
+                />
+                <input
+                  id="question-count-slider"
+                  type="range"
+                  min="1"
+                  max="80"
+                  value="10"
+                  class="range-slider"
+                  aria-label="抽题数量滑块"
+                />
+              </div>
+
+              <div class="quick-counts" role="group" aria-label="常用题量">
+                <button type="button" class="mini-chip" data-count="5">5 题</button>
+                <button type="button" class="mini-chip is-selected" data-count="10">10 题</button>
+                <button type="button" class="mini-chip" data-count="15">15 题</button>
+                <button type="button" class="mini-chip" data-count="20">20 题</button>
+                <button type="button" class="mini-chip" data-count="40">40 题</button>
+                <button type="button" class="mini-chip" data-count="all">全部</button>
+              </div>
+            </div>
+
+            <div class="mode-section">
+              <div class="field-label">判题模式</div>
+              <div class="mode-options">
+                <label class="mode-card">
+                  <input type="radio" name="quiz-mode" value="instant" checked />
+                  <div>
+                    <strong>即时判题模式</strong>
+                    <span>每作答一题立即判断对错，展示词义与中文翻译</span>
+                  </div>
+                </label>
+                <label class="mode-card">
+                  <input type="radio" name="quiz-mode" value="exam" />
+                  <div>
+                    <strong>统一交卷模式</strong>
+                    <span>完成全部题目后统一交卷判分，模拟真实测试</span>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <label class="toggle-row">
+              <input type="checkbox" id="shuffle-options-checkbox" />
+              <span>打乱选择题选项顺序（避免只记 A/B/C/D 位置）</span>
+            </label>
+
+            <label class="toggle-row" id="auto-next-row">
+              <input type="checkbox" id="auto-next-checkbox" />
+              <span>选完判对错后，自动下一题（即时判题模式下约 1.1 秒后跳转）</span>
+            </label>
+
+            <div id="setup-warning" class="inline-alert" hidden></div>
+
+            <button type="button" id="start-quiz-btn" class="primary-btn btn-lg">
+              开始随机抽题测验
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 2. 作答界面 ==================== -->
+      <section id="view-quiz" class="view-panel" hidden>
+        <div class="quiz-topbar card">
+          <div class="quiz-meta-left">
+            <span class="progress-text" id="quiz-progress-text">第 1 / 10 题</span>
+            <span class="meta-divider">·</span>
+            <span id="quiz-answered-text">已答 0 / 10</span>
+            <span class="meta-divider">·</span>
+            <span id="quiz-timer">00:00</span>
+            <span id="quiz-live-score" class="live-score" hidden></span>
+          </div>
+          <div class="quiz-meta-right">
+            <button type="button" id="finish-quiz-btn" class="secondary-btn">交卷判分</button>
+            <button type="button" id="exit-quiz-btn" class="ghost-btn">退出</button>
+          </div>
+        </div>
+
+        <div class="progress-track" aria-hidden="true">
+          <div class="progress-fill" id="quiz-progress-bar"></div>
+        </div>
+
+        <div id="question-nav-strip" class="question-nav-strip" aria-label="题目导航"></div>
+
+        <article id="question-card" class="card question-card"></article>
+
+        <div class="quiz-footer-nav">
+          <button type="button" id="prev-question-btn" class="secondary-btn">← 上一题</button>
+          <div class="keyboard-hint">快捷键：选择题按 A-D / 1-4，填空按 Enter 提交，← / → 切题</div>
+          <button type="button" id="next-question-btn" class="primary-btn">下一题 →</button>
+        </div>
+      </section>
+
+      <!-- ==================== 3. 成绩报告与解析 ==================== -->
+      <section id="view-results" class="view-panel" hidden>
+        <div id="results-summary-card" class="card results-hero"></div>
+
+        <div class="results-toolbar">
+          <div class="filter-pills" role="group" aria-label="筛选解析">
+            <button type="button" class="chip-btn is-active" data-result-filter="all">全部题目</button>
+            <button type="button" class="chip-btn" data-result-filter="wrong">仅看错题</button>
+            <button type="button" class="chip-btn" data-result-filter="correct">仅看答对</button>
+          </div>
+          <div class="results-actions">
+            <button type="button" id="retry-wrong-btn" class="secondary-btn">错题重练</button>
+            <button type="button" id="redraw-quiz-btn" class="primary-btn">同配置再抽一组</button>
+            <button type="button" id="back-to-setup-btn" class="ghost-btn">返回设置</button>
+          </div>
+        </div>
+
+        <div id="results-list" class="results-list"></div>
+      </section>
+
+      <!-- ==================== 4. 题库总览 ==================== -->
+      <section id="view-bank" class="view-panel" hidden>
+        <div class="card toolbar-card">
+          <div class="toolbar-row">
+            <input
+              type="search"
+              id="bank-search-input"
+              class="search-input"
+              placeholder="搜索英文题目、单词或中文释义..."
+            />
+            <select id="bank-group-select" class="select-input" aria-label="按分组筛选">
+              <option value="all">全部分组（80 题）</option>
+            </select>
+            <label class="toggle-inline">
+              <input type="checkbox" id="bank-show-answers" checked />
+              <span>显示答案与翻译</span>
+            </label>
+          </div>
+        </div>
+        <div id="bank-list" class="bank-list"></div>
+      </section>
+
+      <!-- ==================== 5. 错题本 ==================== -->
+      <section id="view-mistakes" class="view-panel" hidden>
+        <div class="card toolbar-card">
+          <div class="toolbar-row mistakes-header">
+            <div>
+              <h2>错题本记录</h2>
+              <p class="muted-text">作答错误的题目会自动记录在此，方便集中复习与随机抽测。</p>
+            </div>
+            <div class="results-actions">
+              <button type="button" id="practice-mistakes-btn" class="primary-btn">从错题本随机抽题</button>
+              <button type="button" id="clear-mistakes-btn" class="ghost-btn danger-text">清空错题本</button>
+            </div>
+          </div>
+        </div>
+        <div id="mistakes-list" class="bank-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
